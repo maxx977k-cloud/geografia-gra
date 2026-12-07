@@ -535,6 +535,7 @@ function home(){
   var h='<div class="hd"><div class="eyebrow">Geografia</div><h1>Formy terenu</h1></div>';
   var m=masteredIn(ITEMS);
   h+=progCard(m,m,'<div class="mini">'+esc(lv.name)+' · '+S.xp+' XP · '+streak+' '+(streak===1?'dzień':'dni')+' z rzędu</div><p class="mut" style="margin-top:.4rem">Forma jest twoja, gdy napiszesz ją dobrze 3 razy.</p>');
+  h+='<div class="card"><b>Od razu wpisywanie</b><p class="mut">Bez lekcji. Mapa pokazuje miejsce, ty wpisujesz nazwę. Wszystko wymieszane.</p><div class="chips wrap" style="margin-bottom:0"><button class="on" data-act="qall">Wszystko</button>'+ORDER.map(function(c){return'<button data-act="ctest" data-c="'+c+'">'+SHORT[c]+'</button>';}).join('')+'</div></div>';
   var g=goInfo();
   h+='<div class="hero"><div class="eyebrow">'+(needT?'Początek':ns?'Teraz':'Gotowe')+'</div><h2>'+(needT?'Rodzaje form':ns?CONT[ns.c]:'Wszystko zrobione')+'</h2><div class="sub">'+(needT?'Cztery rodzaje, od nich zaczyna się cała nauka.':ns?esc(ns.st.label)+' · '+ns.st.items.length+' form':'Teraz tylko powtórki, żeby nic nie uciekło.')+'</div>';
   if(ns&&!needT){
@@ -1079,10 +1080,7 @@ function poolFor(scope){
 }
 function startDaily(){
   var pool=ITEMS.filter(seen);
-  if(pool.length<4){
-    render('<div class="hd"><div class="eyebrow">Powtórka</div><h1>Jeszcze nie ma czego powtarzać</h1></div><div class="card"><p>Powtórka bierze formy, które już poznałeś, i częściej pyta o te słabsze. Zrób najpierw pierwszą lekcję.</p></div>'+goBtn(),'review');
-    return;
-  }
+  if(pool.length<4)pool=ITEMS.slice();
   startRound({title:'Powtórka',pool:pool,count:10,modes:'write'});
 }
 function startLessonTest(c,i){
@@ -1145,6 +1143,7 @@ function onClick(e){
     case'lstep':lessonCard(d.c,+d.i,+d.s);break;
     case'ltest':startLessonTest(d.c,+d.i);break;
     case'again':if(window.__lastCfg)startRound(window.__lastCfg);else home();break;
+    case'qall':R=null;startRound({title:'Wpisywanie: wszystko',pool:ITEMS.slice(),count:20,modes:'write'});break;
     case'tests':R=null;testsScreen();break;
     case'ctest':R=null;startCTest(d.c);break;
     case'lstart':startList(d.c,d.t);break;
