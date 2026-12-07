@@ -129,8 +129,8 @@ body.hastab #tabbar{display:flex}
 .nb{display:inline-flex;width:1.8rem;height:1.8rem;border-radius:50%;background:#111827;color:#fff;align-items:center;justify-content:center;flex:none;font-weight:700;font-size:.85rem}
 .nrow{display:flex;gap:10px;align-items:center;padding:.35rem 0;margin:.2rem 0}
 .nrow.sel .ans{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc2)}
-.ans{flex:1;min-height:2.9rem;padding:.4rem .9rem;border:1.5px solid var(--line);border-radius:14px;font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);letter-spacing:.02em}
-.ans:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc2)}
+.ans,.lans{flex:1;min-height:2.9rem;padding:.4rem .9rem;border:1.5px solid var(--line);border-radius:14px;font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);letter-spacing:.02em}
+.ans:focus,.lans:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc2)}
 #printarea{display:none}
 @media print{
  body{background:#fff;color:#000}
@@ -192,6 +192,15 @@ body.hastab #tabbar{display:flex}
 .rl.ok .ri{background:var(--ok)}.rl.near .ri{background:var(--warn)}.rl.bad .ri{background:var(--bad)}
 .nd .nbar{height:5px;margin-top:6px;background:var(--track);border-radius:99px;overflow:hidden}
 .nd .nbar i{display:block;height:100%;background:var(--ok)}
+.lans.ok{border-color:var(--ok);background:var(--okbg)}
+.lans.near{border-color:var(--warn);background:var(--warnbg)}
+.lans.bad{border-color:var(--bad);background:var(--badbg)}
+.rowbtn.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.rowbtn .ok{color:var(--ok)}
+.tgrp{margin:.9rem 0 .2rem;font-weight:700}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.chips button small{font-weight:400;color:var(--mut);margin-left:4px}
+.chips button.done{border-color:var(--ok);color:var(--ok)}
 </style>
 </head>
 <body>
@@ -199,6 +208,7 @@ body.hastab #tabbar{display:flex}
 <nav id="tabbar" aria-label="Menu">
 <button data-act="home" data-tab="start"><svg viewBox="0 0 24 24"><path d="M5 20c0-5 4-4 7-8s-1-7 3-9"/><circle cx="15" cy="3.5" r="1.6"/><circle cx="5" cy="20" r="1.6"/></svg>Ścieżka</button>
 <button data-act="daily" data-tab="review"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Powtórka</button>
+<button data-act="tests" data-tab="tests"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 12l2 2 4-4"/></svg>Testy</button>
 <button data-act="settings" data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Ustawienia</button>
 </nav>
 <script>
@@ -558,6 +568,88 @@ function listScreen(c){
   render(h,'start');
 }
 
+/* ===== TESTY ===== */
+var TW={P:['półwyspy','półwyspów'],G:['pasma górskie','pasm górskich'],W:['wyżyny','wyżyn'],N:['niziny','nizin']};
+function tword(c,t,k){
+  var L=BYC[c].filter(function(i){return i.t===t;});
+  if(t==='N'&&L.some(function(i){return/^Kotlina/.test(i.n);}))return L.every(function(i){return/^Kotlina/.test(i.n);})?(k<5?'kotliny':'kotlin'):(k<5?'niziny i kotliny':'nizin i kotlin');
+  return TW[t][k<5?0:1];
+}
+function testsScreen(){
+  S.ctest=S.ctest||{};S.lists=S.lists||{};
+  var h='<div class="hd"><div class="eyebrow">Sprawdź się</div><h1>Testy</h1></div>';
+  h+='<div class="sec">Kontynenty po kolei</div><p class="mut">Wszystkie formy kontynentu, wymieszane. Mapa pokazuje miejsce, ty wpisujesz nazwę. Zaliczone od 80%.</p>';
+  var curSet=false;
+  ORDER.forEach(function(c,i){
+    var b=S.ctest[c],ok=b!==undefined&&b>=80,cur=!ok&&!curSet;if(cur)curSet=true;
+    h+='<button class="rowbtn'+(cur?' cur':'')+'" data-act="ctest" data-c="'+c+'"><span class="t">'+(i+1)+'. '+CONT[c]+(ok?' <span class="ok">✓</span>':'')+'<small>'+BYC[c].length+' form · '+(b===undefined?'jeszcze nie robiony':'najlepiej '+b+'%')+'</small></span></button>';
+  });
+  h+='<div class="sec">Wymień z pamięci</div><p class="mut">Np. wymień 5 półwyspów Europy. Bez podpowiedzi na mapie, piszesz z głowy.</p>';
+  ORDER.forEach(function(c){
+    var chips='';
+    TKEYS.forEach(function(t){
+      var n=BYC[c].filter(function(i){return i.t===t;}).length;if(n<2)return;
+      var k=Math.min(5,n),key=c+t,b=S.lists[key];
+      chips+='<button class="'+(b===k?'done':'')+'" data-act="lstart" data-c="'+c+'" data-t="'+t+'">'+k+' '+tword(c,t,k)+(b!==undefined?'<small>'+b+'/'+k+'</small>':'')+'</button>';
+    });
+    if(chips)h+='<div class="tgrp">'+CONT[c]+'</div><div class="chips wrap">'+chips+'</div>';
+  });
+  render(h,'tests');
+}
+function startCTest(c){
+  startRound({title:'Test: '+CONT[c],pool:BYC[c].slice(),seq:shuffle(BYC[c]),count:BYC[c].length,modes:'write',ctest:c});
+}
+var LT=null;
+function startList(c,t){
+  var all=BYC[c].filter(function(i){return i.t===t;}),k=Math.min(5,all.length);
+  LT={c:c,t:t,k:k,all:all,ans:[],res:null};for(var i=0;i<k;i++)LT.ans.push('');
+  listTask();
+}
+function listTask(){
+  var c=LT.c,t=LT.t,k=LT.k,r=LT.res;
+  var h='<div class="top"><button class="icon" data-act="tests" aria-label="Wyjdź">✕</button>'+bar(r?1:LT.ans.filter(function(x){return x.trim();}).length/k)+'<span class="mut">'+CONT[c]+'</span></div>';
+  h+='<div class="card"><div class="qlabel">Wymień z pamięci</div><div class="qtext">Wymień '+k+' '+tword(c,t,k)+': '+CONT[c]+'</div>';
+  if(!r){
+    h+='<p class="mut">Dowolne, w dowolnej kolejności. Wystarczy sam przymiotnik.</p>';
+    for(var i=0;i<k;i++)h+='<div class="nrow"><span class="nb">'+(i+1)+'</span><input class="lans" data-i="'+i+'" type="text" value="'+esc(LT.ans[i])+'" placeholder="nazwa" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="'+(i<k-1?'next':'done')+'"></div>';
+    h+='</div><div class="stick"><button class="btn pri" data-act="lcheck">Sprawdź</button></div>';
+    render(h);
+    setTimeout(function(){var f=document.querySelector('.lans');if(f)f.focus();},40);
+    return;
+  }
+  h+='<div class="fbx '+(r.score===k?'ok':'bad')+'"><div class="big">'+fmtScore(r.score)+' z '+k+'</div></div>';
+  h+=mapSvg(c,r.found.map(function(it){return{it:it,color:'#16A34A',op:0.85,halo:true};}),r.found.map(function(it){return[it,short(it.n)];}));
+  r.rows.forEach(function(x,i){
+    var body=x.s==='bad'?'<b>'+(x.v?esc(x.v):'puste')+'</b><small>'+(x.w||'nie ma takiej formy na tej liście')+'</small>':'<b>'+fmt(x.it.n)+'</b>'+(x.s==='near'?'<small>literówka, wpisałeś: '+esc(x.v)+'</small>':'');
+    h+='<div class="nr '+(x.s==='bad'?'bad':x.s)+'" style="margin:.35rem 0"><span class="nb">'+(i+1)+'</span><span style="flex:1">'+body+'</span></div>';
+  });
+  var rest=LT.all.filter(function(it){return r.found.indexOf(it)<0;});
+  if(rest.length)h+='<p class="mut" style="margin-top:.6rem">Inne, które pasowały: '+rest.map(function(it){return esc(short(it.n));}).join(', ')+'.</p>';
+  h+='</div><div class="stick"><button class="btn pri" data-act="lagain">Jeszcze raz</button></div><button class="btn" data-act="tests">Wróć do testów</button>';
+  render(h,'tests');
+}
+function listCheck(){
+  var used=[],rows=[],score=0;
+  LT.ans.forEach(function(v){
+    var row={v:v.trim(),s:'bad',w:''};
+    if(row.v){
+      var dup=false,best=null;
+      LT.all.forEach(function(it){
+        var j=judge(it,row.v);if(j.s==='bad')return;
+        if(used.indexOf(it)>=0){dup=true;return;}
+        if(!best||(best.j.s!=='ok'&&j.s==='ok'))best={it:it,j:j};
+      });
+      if(best){row.s=best.j.s==='ok'?'ok':'near';row.it=best.it;used.push(best.it);score+=1;}
+      else if(dup)row.w='to już było wyżej';
+    }else row.w='puste';
+    rows.push(row);
+  });
+  S.lists=S.lists||{};var key=LT.c+LT.t;if(S.lists[key]===undefined||score>S.lists[key])S.lists[key]=score;
+  var t=today();if(S.last!==t){S.streak=(S.last===yesterday())?S.streak+1:1;S.last=t;}
+  S.xp+=score*5;save();
+  beep(score===LT.k?[660,880,990]:score>=LT.k/2?[660,740]:[300,240]);
+  LT.res={rows:rows,found:used,score:score};listTask();
+}
 function settingsScreen(){
   function seg(act,opts,cur){return'<div class="sw" style="margin-top:10px">'+opts.map(function(o){return'<button data-act="'+act+'" data-v="'+o[0]+'" class="'+(String(cur)===String(o[0])?'on':'')+'">'+o[1]+'</button>';}).join('')+'</div>';}
   var h='<div class="hd"><div class="eyebrow">Dopasuj</div><h1>Ustawienia</h1></div>';
@@ -592,7 +684,7 @@ function startNum(c,st){
   numScreen();
 }
 /* sprawdzanie wpisanej nazwy: wyrozumiałe dla wielkości liter, polskich liter i małych literówek */
-var ALT={'Półwysep Iberyjski':['pirenejski','półwysep pirenejski'],'Nizina La Platy':['platy','nizina platy'],'Wielkie Góry Wododziałowe':['góry wododziałowe'],'Ziemia Arnhema':['arnhema'],'Półwysep Kamczatka':['kamczatka']};
+var ALT={'Półwysep Iberyjski':['pirenejski','półwysep pirenejski'],'Nizina La Platy':['platy','nizina platy'],'Wielkie Góry Wododziałowe':['góry wododziałowe'],'Ziemia Arnhema':['arnhema'],'Półwysep Kamczatka':['kamczatka'],'Półwysep Krymski':['krym']};
 var PREF=/^(półwysep|wyżyna|nizina|kotlina|góry) /;
 function keepPl(x){return x.toLowerCase().replace(/[·.,;:()]/g,' ').replace(/\s+/g,' ').trim();}
 function norm(x){return keepPl(x).replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-‐–—\s]/g,'');}
@@ -955,6 +1047,7 @@ function finish(){
   var passed=true;
   if(cfg.lesson){S.lessons[lk(cfg.lesson.c,cfg.lesson.i)]=true;}
   if(cfg.types){passed=pct>=0.7;if(passed)S.lessons.types=true;}
+  if(cfg.ctest){S.ctest=S.ctest||{};var cp=Math.round(pct*100);if(S.ctest[cfg.ctest]===undefined||cp>S.ctest[cfg.ctest])S.ctest[cfg.ctest]=cp;passed=pct>=0.8;}
   save();
   var now=masteredIn(ITEMS),em=pct>=0.9?'🎉':passed?'👍':'💪';
   var h='<div class="card cele"><div class="em">'+em+'</div><div class="qlabel" style="margin-top:6px">'+esc(cfg.title)+'</div><div class="big">'+fmtScore(R.correct)+' z '+R.main+'</div><p>'+(cfg.types?'dobrych odpowiedzi':'napisane dobrze za pierwszym razem')+'</p><p><b>+'+(R.gain+bonus)+' XP</b>'+(bonus?' · 20 za rundę bez błędu':'')+'</p></div>';
@@ -968,6 +1061,10 @@ function finish(){
     h+='<div class="fbx ok">Lekcja zrobiona. Każdą formę wpisałeś w końcu dobrze.</div>'+goBtn();
   }else if(cfg.types){
     h+=passed?'<div class="fbx ok">Rodzaje zaliczone. Teraz kontynenty, po kolei.</div>'+goBtn():'<p><b>Jeszcze nie.</b> Potrzeba 70%. Obejrzyj karty jeszcze raz.</p><div class="stick"><button class="btn pri" data-act="tstep" data-s="0">Powtórz karty</button></div>';
+  }else if(cfg.ctest){
+    var nci=ORDER.indexOf(cfg.ctest)+1;
+    h+=passed?'<div class="fbx ok">'+CONT[cfg.ctest]+' zaliczona.</div>':'<p><b>Do zaliczenia brakuje trochę.</b> Potrzeba 80%. Błędne formy wracają w Powtórce.</p>';
+    h+='<div class="stick">'+(passed&&nci<ORDER.length?'<button class="btn pri" data-act="ctest" data-c="'+ORDER[nci]+'">Następny: '+CONT[ORDER[nci]]+'</button>':'<button class="btn pri" data-act="ctest" data-c="'+cfg.ctest+'">Jeszcze raz</button>')+'</div><button class="btn" data-act="tests">Wróć do testów</button>';
   }else{
     h+='<div class="stick"><button class="btn pri" data-act="again">Jeszcze jedna runda</button></div>';
   }
@@ -1048,6 +1145,11 @@ function onClick(e){
     case'lstep':lessonCard(d.c,+d.i,+d.s);break;
     case'ltest':startLessonTest(d.c,+d.i);break;
     case'again':if(window.__lastCfg)startRound(window.__lastCfg);else home();break;
+    case'tests':R=null;testsScreen();break;
+    case'ctest':R=null;startCTest(d.c);break;
+    case'lstart':startList(d.c,d.t);break;
+    case'lcheck':listCheck();break;
+    case'lagain':startList(LT.c,LT.t);break;
     case'wsub':doWrite(false);break;
     case'wnot':doWrite(true);break;
     case'whint':doHint();break;
@@ -1081,7 +1183,7 @@ function init(){
   applyPrefs();
   app.addEventListener('click',onClick);
   document.getElementById('tabbar').addEventListener('click',onClick);
-  app.addEventListener('input',function(e){var t=e.target;if(t.classList&&t.classList.contains('ans')&&N){N.ans[+t.getAttribute('data-i')]=t.value;}});
+  app.addEventListener('input',function(e){var t=e.target;if(t.classList&&t.classList.contains('lans')&&LT){LT.ans[+t.getAttribute('data-i')]=t.value;}if(t.classList&&t.classList.contains('ans')&&N){N.ans[+t.getAttribute('data-i')]=t.value;}});
   app.addEventListener('focusin',function(e){
     var t=e.target;
     if(t.classList&&t.classList.contains('ans')&&N&&!N.checked){
@@ -1093,6 +1195,7 @@ function init(){
   app.addEventListener('keydown',function(e){
     var t=e.target;
     if(e.key==='Enter'&&t.id==='win'){e.preventDefault();doWrite(false);return;}
+    if(e.key==='Enter'&&t.classList&&t.classList.contains('lans')){e.preventDefault();var nl=document.querySelector('.lans[data-i="'+(+t.getAttribute('data-i')+1)+'"]');if(nl)nl.focus();else listCheck();return;}
     if(e.key==='Enter'&&t.classList&&t.classList.contains('ans')&&N){
       e.preventDefault();
       var i=+t.getAttribute('data-i'),nx=document.querySelector('.ans[data-i="'+(i+1)+'"]');
@@ -1106,7 +1209,7 @@ init();
 /* ===== samotest i podglądy, tylko gdy adres zawiera ?test lub ?demo ===== */
 var qs=location.search;
 if(/test|demo/.test(qs)){
-  window.__geo={ITEMS:ITEMS,LESSONS:LESSONS,BYC:BYC,makeQ:makeQ,S:S,nearest:nearest,VIEWS:VIEWS,startRound:startRound,startNum:startNum,judge:judge,getNn:function(){return N;},STAGES:STAGES,lk:lk,nextStep:nextStep,getN:function(){return N;},badgeLayout:badgeLayout,lessonCard:lessonCard,home:home,go:go,doWrite:doWrite,startLessonTest:startLessonTest,settingsScreen:settingsScreen,finish:finish,getR:function(){return R;},click:onClick};
+  window.__geo={ITEMS:ITEMS,LESSONS:LESSONS,BYC:BYC,makeQ:makeQ,S:S,nearest:nearest,VIEWS:VIEWS,startRound:startRound,startNum:startNum,judge:judge,getNn:function(){return N;},STAGES:STAGES,lk:lk,nextStep:nextStep,getN:function(){return N;},badgeLayout:badgeLayout,lessonCard:lessonCard,home:home,go:go,testsScreen:testsScreen,startList:startList,getLT:function(){return LT;},doWrite:doWrite,startLessonTest:startLessonTest,settingsScreen:settingsScreen,finish:finish,getR:function(){return R;},click:onClick};
 }
 })();
 </script>
